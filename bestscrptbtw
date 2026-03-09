@@ -1,0 +1,183 @@
+--[[ 
+    YAMAN'S HUB V13 - ANIMATED & OPTIMIZED
+    - "M" Tuşu: Menü Aç/Kapat (Smooth Animation)
+    - "N" Tuşu: Aimbot Toggle
+    - Gelişmiş FOV ve ESP
+]]--
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- AYARLAR
+local Config = {
+    Aimbot = false,
+    AimbotSmooth = 0.08,
+    FovSize = 150,
+    ShowFov = true,
+    Esp = false,
+    SkinHack = false,
+    Visible = true
+}
+
+-- FOV GÖRSELİ
+local FovCircle = Drawing.new("Circle")
+FovCircle.Thickness = 1.5
+FovCircle.Color = Color3.fromRGB(255, 80, 0)
+FovCircle.Transparency = 0.8
+FovCircle.Filled = false
+
+-- UI ANA YAPI
+local ScreenGui = Instance.new("ScreenGui", LocalPlayer.PlayerGui)
+ScreenGui.Name = "YamansHubV13"
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 580, 0, 400)
+MainFrame.Position = UDim2.new(0.5, -290, 0.5, -200)
+MainFrame.BackgroundColor3 = Color3.fromRGB(250, 250, 250)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+
+local Corner = Instance.new("UICorner", MainFrame)
+Corner.CornerRadius = UDim.new(0, 18)
+
+-- Gölge Efekti (Shadow)
+local Shadow = Instance.new("ImageLabel", MainFrame)
+Shadow.Size = UDim2.new(1, 40, 1, 40)
+Shadow.Position = UDim2.new(0, -20, 0, -20)
+Shadow.BackgroundTransparency = 1
+Shadow.Image = "rbxassetid://6014264792"
+Shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+Shadow.ImageTransparency = 0.8
+Shadow.ZIndex = -1
+
+-- SIDEBAR
+local Sidebar = Instance.new("Frame", MainFrame)
+Sidebar.Size = UDim2.new(0, 160, 1, 0)
+Sidebar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Sidebar.BorderSizePixel = 0
+Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 18)
+
+local Title = Instance.new("TextLabel", Sidebar)
+Title.Size = UDim2.new(1, 0, 0, 70)
+Title.Text = "Yaman's Hub"
+Title.TextColor3 = Color3.fromRGB(255, 80, 0)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 22
+Title.BackgroundTransparency = 1
+
+-- İÇERİK ALANI
+local Content = Instance.new("ScrollingFrame", MainFrame)
+Content.Size = UDim2.new(1, -190, 1, -40)
+Content.Position = UDim2.new(0, 180, 0, 20)
+Content.BackgroundTransparency = 1
+Content.ScrollBarThickness = 0
+local UIList = Instance.new("UIListLayout", Content)
+UIList.Padding = UDim.new(0, 12)
+
+-- MODERN BUTON & ANIMASYONLU TOGGLE
+local function AddToggle(text, configKey)
+    local Btn = Instance.new("TextButton", Content)
+    Btn.Size = UDim2.new(0.96, 0, 0, 50)
+    Btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Btn.Text = "  " .. text
+    Btn.TextColor3 = Color3.fromRGB(60, 60, 60)
+    Btn.Font = Enum.Font.GothamMedium
+    Btn.TextSize = 15
+    Btn.TextXAlignment = Enum.TextXAlignment.Left
+    Btn.BorderSizePixel = 0
+    Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 12)
+    
+    local Indicator = Instance.new("Frame", Btn)
+    Indicator.Size = UDim2.new(0, 40, 0, 20)
+    Indicator.Position = UDim2.new(0.82, 0, 0.3, 0)
+    Indicator.BackgroundColor3 = Config[configKey] and Color3.fromRGB(255, 80, 0) or Color3.fromRGB(230, 230, 230)
+    Instance.new("UICorner", Indicator).CornerRadius = UDim.new(1, 0)
+
+    Btn.MouseButton1Click:Connect(function()
+        Config[configKey] = not Config[configKey]
+        local targetColor = Config[configKey] and Color3.fromRGB(255, 80, 0) or Color3.fromRGB(230, 230, 230)
+        TweenService:Create(Indicator, TweenInfo.new(0.3), {BackgroundColor3 = targetColor}):Play()
+    end)
+end
+
+-- FOV AYARI
+local FovBtn = Instance.new("TextButton", Content)
+FovBtn.Size = UDim2.new(0.96, 0, 0, 50)
+FovBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+FovBtn.Text = "  FOV Ayarı: " .. Config.FovSize
+FovBtn.TextColor3 = Color3.fromRGB(60, 60, 60)
+FovBtn.Font = Enum.Font.GothamMedium
+FovBtn.TextXAlignment = Enum.TextXAlignment.Left
+Instance.new("UICorner", FovBtn).CornerRadius = UDim.new(0, 12)
+
+FovBtn.MouseButton1Click:Connect(function()
+    Config.FovSize = Config.FovSize + 50
+    if Config.FovSize > 500 then Config.FovSize = 100 end
+    FovBtn.Text = "  FOV Ayarı: " .. Config.FovSize
+end)
+
+AddToggle("Auto-Lock Aimbot", "Aimbot")
+AddToggle("Elite Player ESP", "Esp")
+AddToggle("Rivals Skin Changer", "SkinHack")
+
+-- AÇILIŞ/KAPANIŞ ANİMASYONU (M TUŞU)
+local function ToggleMenu()
+    Config.Visible = not Config.Visible
+    local targetPos = Config.Visible and UDim2.new(0.5, -290, 0.5, -200) or UDim2.new(0.5, -290, 1.2, 0)
+    local targetTrans = Config.Visible and 0 or 1
+    
+    TweenService:Create(MainFrame, TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Position = targetPos}):Play()
+    -- Ekstra: FOV çemberi menü kapalıyken de çalışır ama sadece menüden kontrol edersin.
+end
+
+-- CORE DÖNGÜ
+RunService.RenderStepped:Connect(function()
+    FovCircle.Visible = Config.ShowFov and Config.Visible
+    FovCircle.Position = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+    FovCircle.Radius = Config.FovSize
+
+    if Config.Aimbot then
+        local target = nil
+        local maxD = Config.FovSize
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
+                local pos, vis = Camera:WorldToScreenPoint(p.Character.Head.Position)
+                if vis then
+                    local mag = (Vector2.new(pos.X, pos.Y) - FovCircle.Position).Magnitude
+                    if mag < maxD then target = p.Character.Head maxD = mag end
+                end
+            end
+        end
+        if target then
+            Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, target.Position), Config.AimbotSmooth)
+        end
+    end
+
+    if Config.Esp then
+        for _, p in pairs(Players:GetPlayers()) do
+            if p.Character then
+                local h = p.Character:FindFirstChild("EliteESP") or Instance.new("Highlight", p.Character)
+                h.Name = "EliteESP"
+                h.Enabled = true
+                h.FillColor = Color3.fromRGB(255, 80, 0)
+                h.OutlineColor = Color3.fromRGB(255, 255, 255)
+            end
+        end
+    end
+end)
+
+-- TUŞ KONTROLLERİ
+UserInputService.InputBegan:Connect(function(i, g)
+    if g then return end
+    if i.KeyCode == Enum.KeyCode.M then
+        ToggleMenu()
+    end
+    if i.KeyCode == Enum.KeyCode.N then
+        Config.Aimbot = not Config.Aimbot
+    end
+end)
